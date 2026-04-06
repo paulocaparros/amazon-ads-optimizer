@@ -1,15 +1,5 @@
 {
   "version": 2,
-  "functions": {
-    "api/optimize.py": {
-      "runtime": "python3.11",
-      "maxDuration": 300
-    },
-    "api/status.py": {
-      "runtime": "python3.11",
-      "maxDuration": 30
-    }
-  },
   "routes": [
     { "src": "/api/optimize", "dest": "/api/optimize.py" },
     { "src": "/api/status", "dest": "/api/status.py" },
