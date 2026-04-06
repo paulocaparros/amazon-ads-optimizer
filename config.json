@@ -1,0 +1,83 @@
+{
+  "_comentario": "Este archivo controla TODAS las reglas del optimizador. Edítalo y haz redeploy en Vercel.",
+
+  "libro": {
+    "asin": "B0FNL4HXKX",
+    "titulo": "Los Personajes Que Te Habitan",
+    "precio_eur": 10.73,
+    "margen_neto_eur": 2.5
+  },
+
+  "presupuesto": {
+    "diario_eur": 10.0,
+    "mensual_max_eur": 120.0
+  },
+
+  "objetivos": {
+    "acos_minimo": 0.30,
+    "acos_maximo": 0.40,
+    "roas_minimo": 1.5,
+    "roas_objetivo": 3.0
+  },
+
+  "reglas_clicks": {
+    "clicks_para_bajar_puja": 8,
+    "clicks_para_pausar_asin": 14
+  },
+
+  "ajustes_puja": {
+    "subir_pct_roas_alto": 0.05,
+    "bajar_pct_roas_bajo": 0.10,
+    "bajar_pct_acos_muy_alto": 0.20,
+    "boost_impresiones_bajas_eur": 0.02
+  },
+
+  "estacionalidad": {
+    "boost_fin_de_semana_pct": 0.075,
+    "boost_inicio_mes_pct": 0.05,
+    "dias_inicio_mes": [1, 2, 3, 4, 5]
+  },
+
+  "asins_nuevos": {
+    "puja_inicial_eur": 0.24,
+    "dias_aprendizaje": 7,
+    "min_clicks_para_descubrir": 10,
+    "min_conversion_rate_pct": 0.20
+  },
+
+  "email": {
+    "destinatario": "pauloocaparros@gmail.com",
+    "hora_reporte_utc": "06:00",
+    "hora_reporte_espana": "08:00 (verano) / 07:00 (invierno)"
+  },
+
+  "campanas": {
+    "automatica_9_9_2025": {
+      "nombre": "automática 9/9/2025",
+      "estado_deseado": "enabled",
+      "estrategia": "mantener_y_subir"
+    },
+    "lz_asin_amplia": {
+      "nombre": "LZ ASIN AMPLIA 25/8/2025",
+      "estado_deseado": "enabled",
+      "estrategia": "bajar_pujas",
+      "bajada_inicial_pct": 0.175
+    },
+    "lz_amplia_kw": {
+      "nombre": "LZ AMPLIA KW 25/8/2025",
+      "estado_deseado": "enabled",
+      "estrategia": "monitorear"
+    },
+    "asin_exacta": {
+      "nombre": "ASIN EXACTA 18/9/2025",
+      "estado_deseado": "enabled",
+      "estrategia": "bajar_pujas",
+      "bajada_inicial_pct": 0.20
+    },
+    "exacta_kw_1": {
+      "nombre": "exacta kw 1- 7/10/2025",
+      "estado_deseado": "enabled",
+      "estrategia": "reactivar"
+    }
+  }
+}
