@@ -1,73 +1,24 @@
- {
+{
   "version": 2,
   "functions": {
     "api/optimize.py": {
-      "runtime": "python3.11"
+      "runtime": "python3.11",
+      "maxDuration": 300
+    },
+    "api/status.py": {
+      "runtime": "python3.11",
+      "maxDuration": 30
     }
   },
   "routes": [
-    {
-      "src": "/api/optimize",
-      "dest": "/api/optimize.py"
-    },
-    {
-      "src": "/api/status",
-      "dest": "/api/status.py"
-    }
-  ],
-  "crons": [{
-    "path": "/api/optimize",
-    "schedule": "0 6 * * *"
-  }]
-}{
-  "version": 2,
-  "builds": [
-    {
-      "src": "api/*.py",
-      "use": "@vercel/python",
-      "config": {
-        "maxLambdaSize": "50mb",
-        "runtime": "python3.11"
-      }
-    }
-  ],
-  "routes": [
-    {
-      "src": "/api/optimize",
-      "dest": "/api/optimize.py"
-    },
-    {
-      "src": "/api/status",
-      "dest": "/api/status.py"
-    },
-    {
-      "src": "/",
-      "dest": "/api/status.py"
-    }
+    { "src": "/api/optimize", "dest": "/api/optimize.py" },
+    { "src": "/api/status", "dest": "/api/status.py" },
+    { "src": "/", "dest": "/api/status.py" }
   ],
   "crons": [
     {
       "path": "/api/optimize",
       "schedule": "0 6 * * *"
     }
-  ],
-  "env": {
-    "AMAZON_ADS_CLIENT_ID": "@amazon-ads-client-id",
-    "AMAZON_ADS_CLIENT_SECRET": "@amazon-ads-client-secret",
-    "AMAZON_ADS_REFRESH_TOKEN": "@amazon-ads-refresh-token",
-    "AMAZON_ADS_PROFILE_ID": "@amazon-ads-profile-id",
-    "DASHBOARD_SECRET_KEY": "@dashboard-secret-key",
-    "SENDGRID_API_KEY": "@sendgrid-api-key",
-    "REPORT_EMAIL": "pauloocaparros@gmail.com",
-    "FROM_EMAIL": "@from-email",
-    "DATA_DIR": "/tmp/amazon-ads-data"
-  },
-  "functions": {
-    "api/optimize.py": {
-      "maxDuration": 300
-    },
-    "api/status.py": {
-      "maxDuration": 30
-    }
-  }
+  ]
 }
