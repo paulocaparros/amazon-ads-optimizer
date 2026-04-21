@@ -22,14 +22,19 @@
 
   "reglas_clicks": {
     "clicks_para_bajar_puja": 8,
-    "clicks_para_pausar_asin": 14
+    "clicks_para_pausar_asin": 12
   },
 
   "ajustes_puja": {
+    "max_subida_eur": 0.03,
+    "max_bajada_eur": 0.03,
     "subir_pct_roas_alto": 0.05,
     "bajar_pct_roas_bajo": 0.10,
-    "bajar_pct_acos_muy_alto": 0.20,
-    "boost_impresiones_bajas_eur": 0.02
+    "bajar_pct_acos_muy_alto": 0.10,
+    "boost_impresiones_bajas_eur": 0.02,
+    "puja_normal_eur": 0.30,
+    "puja_maxima_eur": 0.50,
+    "puja_minima_eur": 0.10
   },
 
   "estacionalidad": {
@@ -39,7 +44,7 @@
   },
 
   "asins_nuevos": {
-    "puja_inicial_eur": 0.24,
+    "puja_inicial_eur": 0.25,
     "dias_aprendizaje": 7,
     "min_clicks_para_descubrir": 10,
     "min_conversion_rate_pct": 0.20

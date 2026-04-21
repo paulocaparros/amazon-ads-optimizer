@@ -41,6 +41,8 @@ class Database:
             "rejected_asins": [],
             "added_asins": [],      # [{asin, campaign, added_date}]
             "daily_spend": {},      # "YYYY-MM-DD" → EUR spend
+            "daily_sales": {},      # "YYYY-MM-DD" → EUR sales
+            "pending_reports": {},  # "type_YYYYMMDD" → reportId
         }
 
     def _save_meta(self):
@@ -110,15 +112,48 @@ class Database:
 
     def record_spend(self, amount_eur: float, for_date: Optional[date] = None):
         key = (for_date or date.today()).isoformat()
-        self._meta["daily_spend"][key] = round(
-            self._meta["daily_spend"].get(key, 0.0) + amount_eur, 4
-        )
+        self._meta.setdefault("daily_spend", {})
+        self._meta["daily_spend"][key] = round(amount_eur, 4)
         self._save_meta()
 
     def get_month_spend(self) -> float:
         today = date.today()
         prefix = today.strftime("%Y-%m-")
         return sum(
-            v for k, v in self._meta["daily_spend"].items()
+            v for k, v in self._meta.get("daily_spend", {}).items()
             if k.startswith(prefix)
         )
+
+    def record_sales(self, amount_eur: float, for_date: Optional[date] = None):
+        key = (for_date or date.today()).isoformat()
+        self._meta.setdefault("daily_sales", {})
+        self._meta["daily_sales"][key] = round(amount_eur, 4)
+        self._save_meta()
+
+    def get_month_sales(self) -> float:
+        today = date.today()
+        prefix = today.strftime("%Y-%m-")
+        return sum(
+            v for k, v in self._meta.get("daily_sales", {}).items()
+            if k.startswith(prefix)
+        )
+
+    # ──────────────────────────────────────────────────────────
+    # Async report ID tracking (report requested but not yet downloaded)
+    # ──────────────────────────────────────────────────────────
+
+    def store_pending_report(self, report_type: str, date_str: str, report_id: str):
+        key = f"{report_type}_{date_str}"
+        self._meta.setdefault("pending_reports", {})
+        self._meta["pending_reports"][key] = report_id
+        self._save_meta()
+
+    def pop_pending_report(self, report_type: str, date_str: str) -> Optional[str]:
+        key = f"{report_type}_{date_str}"
+        report_id = self._meta.get("pending_reports", {}).pop(key, None)
+        if report_id:
+            self._save_meta()
+        return report_id
+
+    def get_all_pending_reports(self) -> Dict[str, str]:
+        return dict(self._meta.get("pending_reports", {}))

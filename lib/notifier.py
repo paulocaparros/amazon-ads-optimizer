@@ -123,6 +123,8 @@ def _new_asins_section(new_asins: List[Dict]) -> str:
 
 def _build_html(summary: Dict) -> str:
     total_acos_str = f"{summary.get('total_acos','—')}%" if summary.get("total_acos") else "—"
+    month_spend = summary.get("month_spend", 0.0) or 0.0
+    month_sales = summary.get("month_sales", 0.0) or 0.0
     budget_color = "#dc2626" if summary.get("budget_remaining", 999) < 20 else "#374151"
 
     return f"""<!DOCTYPE html>
@@ -133,21 +135,37 @@ def _build_html(summary: Dict) -> str:
     <h1 style="margin:0 0 4px;font-size:22px;">📊 Amazon Ads — Reporte Diario</h1>
     <p style="margin:0;opacity:.85;">Los Personajes Que Te Habitan · {summary['date']}</p>
   </div>
+
+  <!-- HOY -->
+  <h2 style="font-size:14px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px;">HOY</h2>
   <div style="display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap;">
-    <div style="flex:1;min-width:140px;background:#eff6ff;border-radius:8px;padding:16px;">
-      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;">Gasto Hoy</div>
-      <div style="font-size:28px;font-weight:700;color:#1e40af;">€{summary.get('total_cost',0):.2f}</div>
+    <div style="flex:1;min-width:140px;background:#fef2f2;border-radius:8px;padding:16px;border-left:4px solid #ef4444;">
+      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;margin-bottom:4px;">Gastado Hoy</div>
+      <div style="font-size:28px;font-weight:700;color:#dc2626;">€{summary.get('total_cost',0):.2f}</div>
     </div>
-    <div style="flex:1;min-width:140px;background:#f0fdf4;border-radius:8px;padding:16px;">
-      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;">Ventas Hoy</div>
+    <div style="flex:1;min-width:140px;background:#f0fdf4;border-radius:8px;padding:16px;border-left:4px solid #22c55e;">
+      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;margin-bottom:4px;">Ganado Hoy</div>
       <div style="font-size:28px;font-weight:700;color:#16a34a;">€{summary.get('total_sales',0):.2f}</div>
     </div>
-    <div style="flex:1;min-width:140px;background:#fefce8;border-radius:8px;padding:16px;">
-      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;">ACOS Global</div>
+    <div style="flex:1;min-width:140px;background:#fefce8;border-radius:8px;padding:16px;border-left:4px solid #eab308;">
+      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;margin-bottom:4px;">ACOS Hoy</div>
       <div style="font-size:28px;font-weight:700;color:#ca8a04;">{total_acos_str}</div>
     </div>
-    <div style="flex:1;min-width:140px;background:#faf5ff;border-radius:8px;padding:16px;">
-      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;">Presupuesto Restante</div>
+  </div>
+
+  <!-- ESTE MES -->
+  <h2 style="font-size:14px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px;">ESTE MES</h2>
+  <div style="display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap;">
+    <div style="flex:1;min-width:140px;background:#fef2f2;border-radius:8px;padding:16px;border-left:4px solid #ef4444;">
+      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;margin-bottom:4px;">Gastado Este Mes</div>
+      <div style="font-size:28px;font-weight:700;color:#dc2626;">€{month_spend:.2f}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#f0fdf4;border-radius:8px;padding:16px;border-left:4px solid #22c55e;">
+      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;margin-bottom:4px;">Ganado Este Mes</div>
+      <div style="font-size:28px;font-weight:700;color:#16a34a;">€{month_sales:.2f}</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#faf5ff;border-radius:8px;padding:16px;border-left:4px solid #a855f7;">
+      <div style="font-size:12px;color:#6b7280;text-transform:uppercase;margin-bottom:4px;">Presupuesto Restante</div>
       <div style="font-size:28px;font-weight:700;color:{budget_color};">€{summary.get('budget_remaining',0):.2f}</div>
     </div>
   </div>
