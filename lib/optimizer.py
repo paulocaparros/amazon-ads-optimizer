@@ -114,17 +114,22 @@ class Optimizer:
         seasonality_mult = self._seasonality_multiplier()
         logger.info("Seasonality multiplier: %.3f", seasonality_mult)
 
-        # Always do the micro-adjustment sweep (guarantees daily changes)
-        self._micro_adjust_all_keywords()
-        self._micro_adjust_all_targets()
+        # 1. Performance-based rules FIRST — most precise, uses real data
+        #    Returns the set of IDs that were already adjusted.
+        perf_kw_ids:  set = set()
+        perf_tgt_ids: set = set()
 
-        # On top, apply performance-based rules if report data exists
         if not keyword_df.empty:
-            self._optimize_keywords(keyword_df, seasonality_mult)
+            perf_kw_ids = self._optimize_keywords(keyword_df, seasonality_mult)
         if not target_df.empty:
-            self._optimize_targets(target_df, seasonality_mult)
-            # Remove bad ASIN targets DAILY (not just Mondays) — no sale after N clicks
+            perf_tgt_ids = self._optimize_targets(target_df, seasonality_mult)
+            # Pause ASINs with 12+ clicks and 0 sales — every day, not just Mondays
             self._remove_bad_asins(target_df)
+
+        # 2. Micro-adjust ONLY keywords/targets NOT handled by performance rules
+        #    This prevents the conflict: micro raises to €0.30, performance lowers €0.03 → net zero
+        self._micro_adjust_all_keywords(skip_ids=perf_kw_ids)
+        self._micro_adjust_all_targets(skip_ids=perf_tgt_ids)
 
         logger.info("=== Bid optimization complete. %d changes made ===", len(self.changes))
 
@@ -148,16 +153,18 @@ class Optimizer:
     # Micro-adjustment sweep (daily activity even without report data)
     # ──────────────────────────────────────────────────────────
 
-    def _micro_adjust_all_keywords(self):
+    def _micro_adjust_all_keywords(self, skip_ids: set = None):
         """
-        Daily sweep: +€0.03 to keywords below normal bid, -€0.03 to those above max.
-        Ensures visible daily movement in the optimizer log.
+        Daily sweep: nudge keywords toward BID_NORMAL if no performance data.
+        skip_ids: keyword IDs already handled by performance-based rules (don't touch them).
         """
+        skip_ids = skip_ids or set()
         enabled_ids = self._get_enabled_campaign_ids()
         keywords = self.client.list_keywords()
         active_kw = [k for k in keywords
                      if str(k.get("campaignId")) in enabled_ids
-                     and k.get("state") == "ENABLED"]
+                     and k.get("state") == "ENABLED"
+                     and str(k["keywordId"]) not in skip_ids]
 
         updates = []
         for k in active_kw:
@@ -166,7 +173,6 @@ class Optimizer:
             text = k.get("keywordText", kid)
 
             if bid < self.BID_NORMAL - 0.005:
-                # Below normal → nudge up €0.03
                 new_bid = round(min(bid + self.BID_MAX_CHANGE_EUR, self.BID_NORMAL), 2)
                 updates.append({"keywordId": kid, "bid": new_bid})
                 self.changes.append({
@@ -174,10 +180,9 @@ class Optimizer:
                     "keyword": text,
                     "old_bid": bid,
                     "new_bid": new_bid,
-                    "reason": f"increased (+€{self.BID_MAX_CHANGE_EUR:.2f} micro-ajuste diario)",
+                    "reason": f"increased (+€{self.BID_MAX_CHANGE_EUR:.2f} micro-ajuste)",
                 })
             elif bid > self.BID_MAX + 0.005:
-                # Above max → nudge down
                 new_bid = round(max(bid - self.BID_MAX_CHANGE_EUR, self.BID_MAX), 2)
                 updates.append({"keywordId": kid, "bid": new_bid})
                 self.changes.append({
@@ -193,15 +198,17 @@ class Optimizer:
                 self.client.update_keywords(updates[i:i + 100])
             logger.info("Micro-ajuste keywords: %d actualizados", len(updates))
 
-    def _micro_adjust_all_targets(self):
+    def _micro_adjust_all_targets(self, skip_ids: set = None):
         """Daily sweep for ASIN targets: same logic as keywords."""
+        skip_ids = skip_ids or set()
         enabled_ids = self._get_enabled_campaign_ids()
         targets = self.client.list_targets()
         learning = self.db.get_learning_asins()
         active_t = [t for t in targets
                     if str(t.get("campaignId")) in enabled_ids
                     and t.get("state") == "ENABLED"
-                    and t.get("targetingText") not in learning]
+                    and t.get("targetingText") not in learning
+                    and str(t["targetId"]) not in skip_ids]
 
         updates = []
         for t in active_t:
@@ -217,7 +224,7 @@ class Optimizer:
                     "asin": name,
                     "old_bid": bid,
                     "new_bid": new_bid,
-                    "reason": f"increased (+€{self.BID_MAX_CHANGE_EUR:.2f} micro-ajuste diario)",
+                    "reason": f"increased (+€{self.BID_MAX_CHANGE_EUR:.2f} micro-ajuste)",
                 })
             elif bid > self.BID_MAX + 0.005:
                 new_bid = round(max(bid - self.BID_MAX_CHANGE_EUR, self.BID_MAX), 2)
@@ -385,21 +392,22 @@ class Optimizer:
     # Keyword bid optimization
     # ──────────────────────────────────────────────────────────
 
-    def _optimize_keywords(self, raw_df: pd.DataFrame, seasonality_mult: float):
+    def _optimize_keywords(self, raw_df: pd.DataFrame, seasonality_mult: float) -> set:
+        """Returns set of keywordId strings that were evaluated (to skip in micro-adjust)."""
         agg = self._aggregate_report(raw_df, "keywordId")
-
-        # Get current bids
         keywords_api = {
-            kw["keywordId"]: kw
+            str(kw["keywordId"]): kw
             for kw in self.client.list_keywords()
         }
-
+        evaluated_ids: set = set()
         updates = []
+
         for _, row in agg.iterrows():
             kid = str(row["keywordId"])
             kw_data = keywords_api.get(kid)
             if not kw_data:
                 continue
+            evaluated_ids.add(kid)
 
             current_bid = float(kw_data.get("bid", 0.24))
             new_bid = self._compute_new_bid(
@@ -425,26 +433,27 @@ class Optimizer:
                 })
 
         if updates:
-            # Batch in groups of 100
             for i in range(0, len(updates), 100):
                 self.client.update_keywords(updates[i:i + 100])
             logger.info("Updated %d keyword bids.", len(updates))
+
+        return evaluated_ids
 
     # ──────────────────────────────────────────────────────────
     # Target (ASIN) bid optimization
     # ──────────────────────────────────────────────────────────
 
-    def _optimize_targets(self, raw_df: pd.DataFrame, seasonality_mult: float):
-        # Skip targets still in learning period
+    def _optimize_targets(self, raw_df: pd.DataFrame, seasonality_mult: float) -> set:
+        """Returns set of targetId strings that were evaluated (to skip in micro-adjust)."""
         learning_asins = self.db.get_learning_asins()
-
         agg = self._aggregate_report(raw_df, "targetId")
         targets_api = {
             str(t["targetId"]): t
             for t in self.client.list_targets()
         }
-
+        evaluated_ids: set = set()
         updates = []
+
         for _, row in agg.iterrows():
             tid = str(row["targetId"])
             t_data = targets_api.get(tid)
@@ -453,8 +462,8 @@ class Optimizer:
 
             targeting_text = t_data.get("targetingText", "")
             if targeting_text in learning_asins:
-                logger.debug("Skipping %s — still in learning period.", targeting_text)
                 continue
+            evaluated_ids.add(tid)
 
             current_bid = float(t_data.get("bid", self.NEW_ASIN_INITIAL_BID))
             new_bid = self._compute_new_bid(
@@ -483,6 +492,8 @@ class Optimizer:
             for i in range(0, len(updates), 100):
                 self.client.update_targets(updates[i:i + 100])
             logger.info("Updated %d target bids.", len(updates))
+
+        return evaluated_ids
 
     # ──────────────────────────────────────────────────────────
     # Core bid computation logic
