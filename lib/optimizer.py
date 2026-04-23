@@ -123,15 +123,14 @@ class Optimizer:
             self._optimize_keywords(keyword_df, seasonality_mult)
         if not target_df.empty:
             self._optimize_targets(target_df, seasonality_mult)
+            # Remove bad ASIN targets DAILY (not just Mondays) — no sale after N clicks
+            self._remove_bad_asins(target_df)
 
         logger.info("=== Bid optimization complete. %d changes made ===", len(self.changes))
 
     def run_asin_management(self):
-        """Run weekly (Mondays): remove bad ASINs, add new ones."""
+        """Run weekly (Mondays): discover new ASINs to add."""
         logger.info("=== Starting ASIN management ===")
-        target_df = self._load_report("target", days=30)
-        if not target_df.empty:
-            self._remove_bad_asins(target_df)
         self._discover_new_asins()
         logger.info("=== ASIN management complete ===")
 
