@@ -2,15 +2,26 @@
   "version": 2,
   "framework": null,
   "functions": {
-    "api/optimize.py": { "maxDuration": 300 }
+    "api/optimize.py": {
+      "maxDuration": 300
+    }
   },
   "routes": [
-    { "src": "/api/optimize", "dest": "/api/optimize.py" },
-    { "src": "/api/status", "dest": "/api/status.py" },
-    { "src": "/api/claude_dashboard", "dest": "/api/claude_dashboard.py" },
-    { "src": "/", "dest": "/api/status.py" }
-  ],
-  "crons": [
-    { "path": "/api/optimize", "schedule": "0 4 * * *" }
+    {
+      "src": "/api/optimize",
+      "dest": "/api/optimize.py"
+    },
+    {
+      "src": "/api/status",
+      "dest": "/api/status.py"
+    },
+    {
+      "src": "/api/claude_dashboard",
+      "dest": "/api/claude_dashboard.py"
+    },
+    {
+      "src": "/",
+      "dest": "/api/status.py"
+    }
   ]
 }
